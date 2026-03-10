@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Normik</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero panel">
+        <div class="hero-copy">
+          <p class="eyebrow">Normik</p>
+          <h1>Normik</h1>
+          <p class="lede">
+            Lokalna wyszukiwarka norm ISO dla medycyny i wyrobów medycznych.
+            Rozmawiaj z dokumentami tak, jakby były uporządkowanym archiwum procedur.
+          </p>
+          <div class="hero-meta">
+            <span>Tryb lokalny</span>
+            <span>Bez logowania</span>
+            <span>PDF + wyszukiwanie semantyczne</span>
+          </div>
+        </div>
+        <form action="/reset" method="post">
+          <button class="ghost-button" type="submit">Wyczyść rozmowę</button>
+        </form>
+      </section>
+
+      <section class="workspace">
+        <aside class="sidebar panel">
+          <div class="sidebar-block">
+            <p class="sidebar-label">O aplikacji</p>
+            <h2>Asystent do przeszukiwania norm</h2>
+            <p>
+              Normik pomaga szukać wymagań, definicji i odniesień w formalnych dokumentach,
+              bez osobnego panelu administracyjnego i bez zależności od chmury.
+            </p>
+          </div>
+          <div class="sidebar-block">
+            <p class="sidebar-label">Jak pytać</p>
+            <ul class="sidebar-list">
+              <li>Podawaj numer normy, zakres lub konkretny wymóg.</li>
+              <li>Pytaj o definicje, różnice, obowiązki i kryteria zgodności.</li>
+              <li>Porównuj wymagania z kilku dokumentów w jednym pytaniu.</li>
+            </ul>
+          </div>
+        </aside>
+
+        <section class="chat-panel panel">
+          <div class="chat-header">
+            <div>
+              <p class="sidebar-label">Czat</p>
+              <h2>Zapytaj o normę</h2>
+            </div>
+            <div id="status" class="status" aria-live="polite">Gotowy</div>
+          </div>
+
+          <div id="messages" class="messages">
+          {% if has_messages %}
+            {% for message in messages %}
+              <article class="message message-{{ message.role }}">
+                <header>{{ "Ty" if message.role == "user" else "Normik" }}</header>
+                <div class="message-body">{{ message.content }}</div>
+                {% if message.sources %}
+                  <ul class="sources">
+                    {% for source in message.sources %}
+                      <li>{{ source.source }} · s.{{ source.page }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </article>
+            {% endfor %}
+          {% else %}
+            <div id="empty-state" class="empty-state">
+              Zadaj pytanie o zaindeksowane normy. Normik będzie pokazywał postęp wyszukiwania i odpowiadał strumieniowo.
+            </div>
+          {% endif %}
+          </div>
+
+          <form id="chat-form" class="composer">
+            <label class="sr-only" for="message">Wiadomość</label>
+            <div class="composer-field">
+              <textarea
+                id="message"
+                name="message"
+                placeholder="Np. Jakie wymagania dotyczą zarządzania ryzykiem dla wyrobów medycznych?"
+                rows="3"
+                required
+              ></textarea>
+              <p class="composer-hint">Enter — wyślij, Shift+Enter — nowa linia</p>
+            </div>
+            <button id="send-button" type="submit">Zapytaj</button>
+          </form>
+        </section>
+      </section>
+    </main>
+
+    <template id="message-template">
+      <article class="message">
+        <header></header>
+        <div class="message-body"></div>
+        <ul class="sources hidden"></ul>
+      </article>
+    </template>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

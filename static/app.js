@@ -5,6 +5,117 @@ const messagesRoot = document.getElementById("messages");
 const statusNode = document.getElementById("status");
 const template = document.getElementById("message-template");
 
+function escapeHtml(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function renderInlineMarkdown(value) {
+  return escapeHtml(value)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderMarkdown(value) {
+  const lines = value.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n");
+  const blocks = [];
+  let paragraphLines = [];
+  let unorderedItems = [];
+  let orderedItems = [];
+
+  const flushParagraph = () => {
+    if (!paragraphLines.length) {
+      return;
+    }
+    const content = paragraphLines.map(renderInlineMarkdown).join("<br>");
+    blocks.push(`<p>${content}</p>`);
+    paragraphLines = [];
+  };
+
+  const flushUnorderedList = () => {
+    if (!unorderedItems.length) {
+      return;
+    }
+    blocks.push(`<ul>${unorderedItems.map((item) => `<li>${item}</li>`).join("")}</ul>`);
+    unorderedItems = [];
+  };
+
+  const flushOrderedList = () => {
+    if (!orderedItems.length) {
+      return;
+    }
+    blocks.push(`<ol>${orderedItems.map((item) => `<li>${item}</li>`).join("")}</ol>`);
+    orderedItems = [];
+  };
+
+  const flushAll = () => {
+    flushParagraph();
+    flushUnorderedList();
+    flushOrderedList();
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      if (paragraphLines.length) {
+        flushParagraph();
+      }
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+    if (headingMatch) {
+      flushAll();
+      const level = Math.min(headingMatch[1].length + 2, 6);
+      blocks.push(`<h${level}>${renderInlineMarkdown(headingMatch[2])}</h${level}>`);
+      continue;
+    }
+
+    const standaloneBoldMatch = line.match(/^\*\*(.+?)\*\*$/);
+    if (standaloneBoldMatch) {
+      flushAll();
+      blocks.push(`<h3>${renderInlineMarkdown(standaloneBoldMatch[1])}</h3>`);
+      continue;
+    }
+
+    const unorderedMatch = line.match(/^[-*]\s+(.+)$/);
+    if (unorderedMatch) {
+      flushParagraph();
+      flushOrderedList();
+      unorderedItems.push(renderInlineMarkdown(unorderedMatch[1]));
+      continue;
+    }
+
+    const orderedMatch = line.match(/^\d+\.\s+(.+)$/);
+    if (orderedMatch) {
+      flushParagraph();
+      flushUnorderedList();
+      orderedItems.push(renderInlineMarkdown(orderedMatch[1]));
+      continue;
+    }
+
+    flushUnorderedList();
+    flushOrderedList();
+    paragraphLines.push(line);
+  }
+
+  flushAll();
+  return blocks.join("") || "<p></p>";
+}
+
+function setMessageContent(body, role, content) {
+  if (role === "assistant") {
+    body.dataset.rawContent = content;
+    body.classList.add("message-body-rich");
+    body.innerHTML = renderMarkdown(content);
+    return;
+  }
+
+  body.textContent = content;
+}
+
 function scrollToBottom() {
   messagesRoot.scrollTop = messagesRoot.scrollHeight;
 }
@@ -22,11 +133,44 @@ function createMessage(role, content) {
   const body = node.querySelector(".message-body");
   node.classList.add(`message-${role}`);
   header.textContent = role === "user" ? "Ty" : "Normik";
-  body.textContent = content;
+  setMessageContent(body, role, content);
   removeEmptyState();
   messagesRoot.appendChild(node);
   scrollToBottom();
   return node;
+}
+
+function showThinkingState(body) {
+  body.textContent = "";
+  body.classList.add("message-body-thinking");
+
+  const indicator = document.createElement("div");
+  indicator.className = "thinking-indicator";
+  indicator.setAttribute("aria-label", "Normik przygotowuje odpowiedz");
+
+  const spinner = document.createElement("span");
+  spinner.className = "thinking-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+
+  const skeleton = document.createElement("div");
+  skeleton.className = "thinking-skeleton";
+
+  for (let index = 0; index < 3; index += 1) {
+    const line = document.createElement("span");
+    line.className = "thinking-line";
+    skeleton.appendChild(line);
+  }
+
+  indicator.append(spinner, skeleton);
+  body.appendChild(indicator);
+}
+
+function clearThinkingState(body) {
+  body.classList.remove("message-body-thinking");
+  const indicator = body.querySelector(".thinking-indicator");
+  if (indicator) {
+    indicator.remove();
+  }
 }
 
 function setBusy(isBusy) {
@@ -35,10 +179,11 @@ function setBusy(isBusy) {
 }
 
 function attachSources(node, items) {
+  const block = node.querySelector(".sources-block");
   const list = node.querySelector(".sources");
   list.innerHTML = "";
   if (!items || !items.length) {
-    list.classList.add("hidden");
+    block.classList.add("hidden");
     return;
   }
   for (const item of items) {
@@ -46,7 +191,7 @@ function attachSources(node, items) {
     li.textContent = `${item.source} · s.${item.page}`;
     list.appendChild(li);
   }
-  list.classList.remove("hidden");
+  block.classList.remove("hidden");
 }
 
 async function submitMessage(event) {
@@ -62,7 +207,9 @@ async function submitMessage(event) {
   createMessage("user", message);
   const assistantNode = createMessage("assistant", "");
   const assistantBody = assistantNode.querySelector(".message-body");
+  showThinkingState(assistantBody);
   let response;
+  let hasReceivedToken = false;
 
   try {
     response = await fetch("/chat", {
@@ -71,6 +218,7 @@ async function submitMessage(event) {
       body: JSON.stringify({ message }),
     });
   } catch (_error) {
+    clearThinkingState(assistantBody);
     assistantBody.textContent = "Nie udało się wysłać zapytania.";
     statusNode.textContent = "Błąd";
     setBusy(false);
@@ -78,6 +226,7 @@ async function submitMessage(event) {
   }
 
   if (!response.ok) {
+    clearThinkingState(assistantBody);
     assistantBody.textContent = "Nie udało się wysłać zapytania.";
     statusNode.textContent = "Błąd";
     setBusy(false);
@@ -95,7 +244,12 @@ async function submitMessage(event) {
 
   stream.addEventListener("token", (streamEvent) => {
     const data = JSON.parse(streamEvent.data);
-    assistantBody.textContent += data.text;
+    if (!hasReceivedToken) {
+      clearThinkingState(assistantBody);
+      hasReceivedToken = true;
+    }
+    assistantBody.dataset.rawContent = `${assistantBody.dataset.rawContent || ""}${data.text}`;
+    assistantBody.innerHTML = renderMarkdown(assistantBody.dataset.rawContent);
     scrollToBottom();
   });
 
@@ -106,6 +260,9 @@ async function submitMessage(event) {
   });
 
   stream.addEventListener("done", () => {
+    if (!hasReceivedToken) {
+      clearThinkingState(assistantBody);
+    }
     statusNode.textContent = "Gotowy";
     stream.close();
     setBusy(false);
@@ -113,6 +270,7 @@ async function submitMessage(event) {
   });
 
   stream.addEventListener("failure", (streamEvent) => {
+    clearThinkingState(assistantBody);
     try {
       const data = JSON.parse(streamEvent.data);
       assistantBody.textContent = data.message || "Nie udało się pobrać odpowiedzi.";
@@ -126,6 +284,7 @@ async function submitMessage(event) {
 
   stream.onerror = () => {
     if (sendButton.disabled) {
+      clearThinkingState(assistantBody);
       statusNode.textContent = "Połączenie przerwane";
       stream.close();
       setBusy(false);

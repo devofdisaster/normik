@@ -23,7 +23,7 @@ class Settings:
     host: str = "127.0.0.1"
     port: int = 8000
     ollama_base_url: str = "http://127.0.0.1:11434"
-    chat_model: str = "llama3.2:3b"
+    chat_model: str = "qwen2.5:7b"
     embedding_model: str = "nomic-embed-text"
     table_name: str = "documents"
     retrieval_k: int = 6
@@ -51,7 +51,7 @@ class Settings:
             host=os.getenv("NORMIK_HOST", "127.0.0.1"),
             port=int(os.getenv("NORMIK_PORT", "8000")),
             ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
-            chat_model=os.getenv("NORMIK_CHAT_MODEL", "llama3.2:3b"),
+            chat_model=os.getenv("NORMIK_CHAT_MODEL", "qwen2.5:7b"),
             embedding_model=os.getenv("NORMIK_EMBED_MODEL", "nomic-embed-text"),
             table_name=os.getenv("NORMIK_TABLE_NAME", "documents"),
             retrieval_k=int(os.getenv("NORMIK_RETRIEVAL_K", "6")),

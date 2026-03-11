@@ -54,6 +54,16 @@ The vector database is stored in `data/lancedb/`.
 python3 -m app.main serve
 ```
 
+Or use the helper scripts from the repository root:
+
+```bash
+./start.sh
+```
+
+```bat
+start.bat
+```
+
 Open `http://127.0.0.1:8000`.
 
 ## Portability

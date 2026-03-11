@@ -8,27 +8,21 @@
   </head>
   <body>
     <main class="shell">
-      <section class="hero panel">
-        <div class="hero-copy">
-          <p class="eyebrow">Normik</p>
-          <h1>Normik</h1>
-          <p class="lede">
-            Lokalna wyszukiwarka norm ISO dla medycyny i wyrobów medycznych.
-            Rozmawiaj z dokumentami tak, jakby były uporządkowanym archiwum procedur.
-          </p>
-          <div class="hero-meta">
-            <span>Tryb lokalny</span>
-            <span>Bez logowania</span>
-            <span>PDF + wyszukiwanie semantyczne</span>
-          </div>
-        </div>
-        <form action="/reset" method="post">
-          <button class="ghost-button" type="submit">Wyczyść rozmowę</button>
-        </form>
-      </section>
-
       <section class="workspace">
         <aside class="sidebar panel">
+          <div class="sidebar-intro">
+            <p class="eyebrow">Normik</p>
+            <h1>Normik</h1>
+            <p class="lede">
+              Lokalna wyszukiwarka norm ISO dla medycyny i wyrobów medycznych.
+              Rozmawiaj z dokumentami tak, jakby były uporządkowanym archiwum procedur.
+            </p>
+            <div class="hero-meta">
+              <span>Tryb lokalny</span>
+              <span>Bez logowania</span>
+              <span>PDF + wyszukiwanie semantyczne</span>
+            </div>
+          </div>
           <div class="sidebar-block">
             <p class="sidebar-label">O aplikacji</p>
             <h2>Asystent do przeszukiwania norm</h2>
@@ -45,6 +39,9 @@
               <li>Porównuj wymagania z kilku dokumentów w jednym pytaniu.</li>
             </ul>
           </div>
+          <form action="/reset" method="post" class="sidebar-actions">
+            <button class="ghost-button" type="submit">Wyczyść rozmowę</button>
+          </form>
         </aside>
 
         <section class="chat-panel panel">
@@ -61,13 +58,20 @@
             {% for message in messages %}
               <article class="message message-{{ message.role }}">
                 <header>{{ "Ty" if message.role == "user" else "Normik" }}</header>
-                <div class="message-body">{{ message.content }}</div>
+                {% if message.role == "assistant" %}
+                  <div class="message-body message-body-rich">{{ message.html_content | safe }}</div>
+                {% else %}
+                  <div class="message-body">{{ message.content }}</div>
+                {% endif %}
                 {% if message.sources %}
-                  <ul class="sources">
-                    {% for source in message.sources %}
-                      <li>{{ source.source }} · s.{{ source.page }}</li>
-                    {% endfor %}
-                  </ul>
+                  <section class="sources-block">
+                    <p class="sources-title">Źródła</p>
+                    <ul class="sources">
+                      {% for source in message.sources %}
+                        <li>{{ source.source }} · s.{{ source.page }}</li>
+                      {% endfor %}
+                    </ul>
+                  </section>
                 {% endif %}
               </article>
             {% endfor %}
@@ -100,7 +104,10 @@
       <article class="message">
         <header></header>
         <div class="message-body"></div>
-        <ul class="sources hidden"></ul>
+        <section class="sources-block hidden">
+          <p class="sources-title">Źródła</p>
+          <ul class="sources"></ul>
+        </section>
       </article>
     </template>
 

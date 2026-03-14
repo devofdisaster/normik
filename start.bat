@@ -4,11 +4,12 @@ setlocal
 set "SCRIPT_DIR=%~dp0"
 cd /d "%SCRIPT_DIR%"
 
-if not exist ".venv\Scripts\activate.bat" (
-  echo Brak virtualenv: .venv\Scripts\activate.bat
+set "VENV_PYTHON=.venv\Scripts\python.exe"
+
+if not exist "%VENV_PYTHON%" (
+  echo Brak interpretera virtualenv: %VENV_PYTHON%
   echo Utworz .venv i zainstaluj zaleznosci przed uruchomieniem serwera.
   exit /b 1
 )
 
-call ".venv\Scripts\activate.bat"
-python -m app.main serve
+"%VENV_PYTHON%" -m app.main serve

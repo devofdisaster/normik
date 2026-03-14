@@ -14,13 +14,13 @@ The app is designed for a single local user. There is no authentication and it s
 - Python 3.9+
 - Ollama running locally
 - Two local Ollama models pulled in advance:
-  - chat model: `llama3.2:3b` by default
+  - chat model: `qwen2.5:7b` by default
   - embedding model: `nomic-embed-text` by default
 
 Pull the default models once:
 
 ```bash
-ollama pull llama3.2:3b
+ollama pull qwen2.5:7b
 ollama pull nomic-embed-text
 ```
 
@@ -93,3 +93,4 @@ Environment variables:
 - `OLLAMA_BASE_URL`
 
 The default configuration assumes a local Ollama instance at `http://127.0.0.1:11434`.
+By default, chat generation uses `qwen2.5:7b` and embeddings use `nomic-embed-text`.
